@@ -1,60 +1,44 @@
 [
   {
-    "categoria": "Servicios del Hogar y construcción",
+    "categoria": "Servicios Generales",
+    "template": "refer",
+    "descr": "Reparaciones, remodelación y mejoramiento para tu casa",
     "subcategory": [
-      "Servicios domésticos",
       "Electricista",
       "Gasfitero",
-      "Albañil",
+      "Albañilería",
       "Pintor",
       "Carpintero",
       "Soldador",
-      "Cerrajero",
-      "Drywalleros",
-      "Jardinero",
-      "Limpieza",
-      "Mudanza",
-      "Tapicero"
+      "Drywalleros"
     ]
   },
   {
-    "categoria": "Comercio y Alimentos",
+    "categoria": "Servicios para el hogar",
+    "template": "diwali",
+    "descr": "Limpieza, ayuda y servicios para tu casa",
+    "subcategory": [
+      "Servicios domésticos",
+      "Cuidadores",
+      "Jardinero",
+      "Mudanza",
+      "Limpieza",
+      "Tapicero",
+      "Vidriero",
+      "Cerrajero",
+      "Paseador caninos" 
+    ]
+  },
+  {
+    "categoria": "Comercio, productos y Alimentos",
+    "template": "candy",
+    "descr": "Encuentra productos y negocios cercanos",
     "subcategory": [
       "Restaurante",
-      "Pollos a la brasa",
-      "Panadería/Pastelería",
-      "Abarrotes"
-    ]
-  },
-  {
-    "categoria": "Belleza y Bienestar",
-    "subcategory": [
-      "Spa",
-      "Peluquería",
-      "Manicurista",
-      "Pedicurista",
-      "Gimnasio"
-    ]
-  },
-  {
-    "categoria": "Técnicos y Reparaciones",
-    "subcategory": [
-      "Técnico electrónico",
-      "Mecánico"
-    ]
-  },
-  {
-    "categoria": "Inmobiliaria y Clasificados",
-    "subcategory": [
-      "Se alquila",
-      "Se vende",
-      "Te Compro",
-      "Se Busca - Recompensa"
-    ]
-  },
-    {
-    "categoria": "Retail y Productos",
-    "subcategory": [
+      "Pollerías",
+      "Panadería",
+      "Pastelería",
+      "Abarrotes",
       "Ropa",
       "Accesorios",
       "Juguetes",
@@ -63,48 +47,52 @@
       "Gas"
     ]
   },
-    {
-    "categoria": "Salud y Cuidado",
+   {
+    "categoria": "Salud y Estética", 
+    "template": "festival",
+    "descr": "Para tu bienestar y la de tus seres queridos",
     "subcategory": [
       "Doctor",
-      "Enfermero",
       "Psicólogo",
       "Policlínico",
-      "Laboratorio"
+      "Laboratorio",
+      "Spa",
+      "Peluquería",
+      "Manicurista",
+      "Pedicurista",
+      "Gimnasio",
+      "Veterinaria"
     ]
   },
-  {
-    "categoria": "Profesionales",
+    {
+    "categoria": "Profesionales, técnicos y Educación",
+    "template": "practice",
+    "descr": " Servicios Profesionales y Soporte Educativo",
     "subcategory": [
       "Abogado",
       "Notario",
       "Ingeniero",
       "Arquitecto",
       "Contador",
-      "Diseñadores"
-    ]
-  },
-  {
-    "categoria": "Educación",
-    "subcategory": [
+      "Diseñadores",
+      "Tecnico electrónico",
+      "Mecánico",
       "Academia pre-uni",
-      "Profesor Particular",
-      "Formador laboral",
       "Profesor"
     ]
-  },
+  }, 
   {
-    "categoria": "Eventos y Entretenimiento",
+    "categoria": "Inmobiliaria, clasificados y eventos",
+    "template": "join",
+    "descr": "Oportunidades y anuncios eventuales",
     "subcategory": [
-      "Animador de show"
-    ]
-  },
-  {
-    "categoria": "Mascotas",
-    "subcategory": [
-      "Veterinario",
-      "Paseador de perros",
-      "Mascotas perdidas"
+      "Se alquila",
+      "Se vende",
+      "Yo Compro",
+      "Se Busca/Recompensa",
+      "Animador",
+      "Taxista",
+      "Busco empleo"
     ]
   }
 ]

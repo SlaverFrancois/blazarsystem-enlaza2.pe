@@ -4,7 +4,7 @@ const palabras = [
   "Pintor",
   "Albañil",
   "Técnico",
-  "Drywallero"
+  "Drywallero",
 ];
 
 let i = 0;      // palabra
@@ -15,6 +15,7 @@ const typing = document.getElementById("typing");
 
 function escribir() {
   const palabra = palabras[i];
+  const limiteFijo = 1; // Número de letras que no se borran
 
   if (!borrando) {
     typing.textContent = palabra.substring(0, j++);
@@ -25,7 +26,7 @@ function escribir() {
     }
   } else {
     typing.textContent = palabra.substring(0, j--);
-    if (j === 0) {
+    if (j === limiteFijo ) {
       borrando = false;
       i = (i + 1) % palabras.length;
     }
@@ -35,3 +36,22 @@ function escribir() {
 }
 
 escribir();
+
+const servicio = document.getElementById("miniServicio");
+const extra = document.getElementById("blzExtraFields");
+/*
+function mostrarExtras(){
+  if(!extra.classList.contains("blz-open")){
+    extra.classList.add("blz-open");
+  }
+}
+
+servicio.addEventListener(
+  "focus",
+  mostrarExtras
+);
+
+servicio.addEventListener(
+  "input",
+  mostrarExtras
+);*/

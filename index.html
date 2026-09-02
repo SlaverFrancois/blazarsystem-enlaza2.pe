@@ -30,11 +30,17 @@
 	<link rel="stylesheet" href="css/aos.css">
 	<link rel="stylesheet" href="css/glightbox.min.css">
 	<link rel="stylesheet" href="css/style.css">
+	<link rel="stylesheet" href="css/enlaza2-banners.css">
+	<link rel="stylesheet" href="css/enlaza2-blz.css">
+	<link rel="stylesheet" href="css/enlaza2-arq.css">
+	<link rel="stylesheet" href="css/enlaza2-publicacion.css">
+	<link rel="stylesheet" href="css/enlaza2-footer.css">
+	<link rel="stylesheet" href="css/enlaza2-buscador.css">
 
-	<link rel="stylesheet" href="css/flatpickr.min.css">
-
-
-	<title>enlaza2.pe &mdash; Directorio de servicios carmelinos</title>
+	<!-- Tailwind -->
+	<link href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/enlaza2-hero.css">
+	<title>enlaza2.pe &mdash; Directorio de servicios generales carmelinos</title>
 </head>
 
 <body>
@@ -48,237 +54,230 @@
 		<div class="site-mobile-menu-body"></div>
 	</div>
 
+	<!--menu -->
 	<nav class="site-nav">
 		<div class="container">
-			<div class="menu-bg-wrap">
-				<div class="site-navigation">
-					<div class="row align-items-center">
-						<div class="col-6 d-flex align-items-center">
-							<a href="index.html" class="logo m-0">
-								<!-- Desktop -->
-								<span class="logo-desktop">Enlaza2.pe</span>
+			<div class="blz-nav-actions">
 
-								<!-- Mobile -->
-								<div class="logo-mobile">
-									Enlaza2.pe
-								</div>
-							</a>
+				<!-- Logo SOLO DESKTOP -->
+				<a href="index.html" class="blz-nav-logo">
+					<img src="img/logo.png" alt="Enlaza2">
+				</a>
 
-							<!--COMPARTIR-->
-							<button class="blz-share-btn" onclick="compartirSitio()" type="button"
-								aria-label="Compartir">
-								<i class="bi bi-share-fill"></i>
-							</button>
-						</div>
+				<!-- Grupo botones -->
+				<div class="blz-nav-buttons">
 
-						<!-- 🔍 BUSCADOR MINI -->
-						<div class="col-6 text-end">
-							<div class="blz-nav-search" id="miniBuscador" onclick="irABuscador()">
-								<span class="blz-nav-icon">🔍</span>
-								<span class="blz-nav-text">Buscar...</span>
-							</div>
-						</div>
-
+					<!-- Buscar -->
+					<div class="blz-nav-btn blz-nav-search" id="miniBuscador" onclick="irABuscador()">
+						<i class="bi bi-search"></i>
+						<span></span>
 					</div>
+					<!-- Compartir -->
+					<button class="blz-nav-btn blz-share-btn" onclick="compartirSitio()">
+						<i class="bi bi-share-fill"></i>
+						<span>Compartir</span>
+					</button>
+
+					<!-- Publicar -->
+					<div onclick="abrirFormularioPublicar()">
+						<div id="btnNavPublicar" class="blz-nav-btn blz-publish-btn js-menu-toggle">
+							<span class="blz-plus-circle">+</span>
+							<span>Anuncie aquí</span>
+						</div>
+					</div>
+
 				</div>
+
 			</div>
+
 		</div>
 	</nav>
 
 	<!--Menu lateral-->
+	<!--
 	<div>
 		<ul id="menu-categorias" class="js-clone-nav"></ul>
+
+		<div id="menu-formulario"></div>
 	</div>
+-->
 
-	<!-- CONTENEDOR DESKTOP -->
 
-	<div class="col-md-12 d-md-flex mt-5">
-		<!--seccion de CTA (call to action) de busqueda-->
-		<section class="site-typing mt-5 mb-3 col-lg-8" id="cta-anuncio">
-			<div class="w-100">
-				<div class="blz-typing-card text-center">
-					<h5 class="blz-typing-title">
-						<span id="typing"></span> en Carmen de la Legua
-					</h5>
-					<p class="blz-typing-sub">
-						Describe lo que buscas ó busca por categoría.
-					</p>
+	<!---=================================PUBLICAR==============================================-->
 
-					<!--  BUSCADOR -->
-					<div class="blz-search-box">
-						<div class="blz-search-wrapper">
-							<input id="search" type="text" class="form-control"
-								placeholder='🔍︎  Escriba: "electricista"' />
-							<div id="suggestions" class="suggestions-box"></div>
-							<!--No usar <form> si no estás enviando nada-->
-						</div>
-					</div>
 
-					<div class="blz-carrusel-wrapper">
-						<span class="blz-carrusel-titulo"></span>
-						<div class="blz-carrusel-container">
-							<!-- BOTÓN SCROLL -->
-							<div id="carrusel-categorias" class="blz-carrusel"></div>
-							<!-- BOTÓN SCROLL -->
-							<div class="blz-carrusel-next" id="btnScroll">
-								<img class="js-menu-toggle" src="icons/abajo-caterogorias.png">
+	<div class="js-clone-nav">
+		<div id="menu-formulario">
+			<div class="blz-publicar-wrapper">
+				<div class="blz-publicar-card">
+					<!-- PASO 1 -->
+					<div id="miniStep1" class="blz-form-step">
+						<!-- TODO EL FORMULARIO DEL PASO 1 -->
+						<!-- CABECERA -->
+						<div class="blz-form-header">
+							<div class="blz-form-icon">
+								<i class="bi bi-megaphone-fill"></i>
 							</div>
-							<!-- BOTON PREV-->
-							<div onclick="abrirCategorias()">
-								<div class="blz-coral js-menu-toggle">Ver Lista</div>
+							<div>
+								<h3>Publica aquí tu servicio, negocio o producto para que las personas te contacten
+									fácilmente.
+								</h3>
 							</div>
 						</div>
-					</div>
-				</div>
-			</div>
-		</section>
 
-		<section class="mt-4 mb-4 col-lg-4" id="cta-anuncio">
-			<div class="w-100">
-				<div class="blz-cta-form-box">
-					<div class="blz-inline-layout">
-						<!-- TEXTO -->
-						<div class="blz-inline-copy">
-							<div class="blz-mini-title">
-								Los clientes necesitan de servicios
-							</div>
-							<div class="blz-mini-sub">
-								Muestrate aquí y enlázate con ellos
-							</div>
-						</div>
-						<!-- PASO 1 FORM-->
-						<div id="miniStep1" class="blz-inline-form">
-							<!-- COLUMNA IZQUIERDA -->
-							<div class="blz-fields">
-								<!-- SERVICIO -->
-								<div class="blz-field-wrap">
-									<textarea id="miniServicio" maxlength="350" class="form-control blz-servicio-box"
-										placeholder="✎ Tu oficio/servicio"></textarea>
-
-									<!--contador de caracteres-->
+						<!-- FORMULARIO -->
+						<div class="blz-form-body">
+							<!-- SERVICIO -->
+							<div class="blz-field">
+								<label for="miniServicio">Describe el contenido de tu anuncio</label>
+								<div class="blz-input-box blz-textarea-box">
+									<textarea id="miniServicio" maxlength="350"
+										placeholder="Ej.: Albañilería, gasfitería, electricidad..."></textarea>
 									<div class="blz-counter">
 										<span id="countServicio">350</span>
 									</div>
 								</div>
+							</div>
 
-								<div class="blz-field-wrap">
-									<!--NOMBRE Y TELEFONO-->
-									<input type="text" maxlength="80" id="miniNombreTelefono"
-										class="form-control blz-datos-box" placeholder="✎ Tu teléfono o correo">
-									<!--INPUT DEL PENSAMIENTO GONZALO-->
-									<input type="text" id="gonzalo" name="website" autocomplete="off" tabindex="-1"
-										style="
-								position:absolute;
-								left:-9999px;
-								opacity:0;
-								height:0;
-								width:0;">
-
-									<!--contador de caracteres-->
+							<!-- DATOS -->
+							<div class="blz-field">
+								<label for="miniNombreTelefono">Ofrece un número o correo de contacto</label>
+								<div class="blz-input-box">
+									<i class="bi bi-person-circle"></i>
+									<input type="text" id="miniNombreTelefono" maxlength="80"
+										placeholder="Nombre - WhatsApp">
 									<div class="blz-counter">
 										<span id="countDatos">80</span>
 									</div>
 								</div>
 							</div>
-							<button id="btnPublicarMini" class="btn blz-btn-publicar mt-3" type="button">
-								ENVIAR
+
+							<!-- HONEYPOT -->
+							<input type="text" id="gonzalo" name="website" autocomplete="off" tabindex="-1"
+								class="blz-honeypot">
+							<!-- BOTÓN -->
+							<button type="button" id="btnPublicarMini" class="blz-btn-publicar">
+								<span class="blz-btn-icon">
+									<i class="bi bi-send-fill"></i>
+								</span>
+								<span>Solicitar revisión</span>
 							</button>
+							<h3>Nosotros te ayudamos a preparar tu anuncio</h3>
+						</div>
+					</div>
+
+
+					<!-- PASO 2 -->
+					<div id="miniStep2" class="blz-form-step blz-form-success">
+						<!-- MENSAJE DE ÉXITO -->
+						<div class="blz-success-icon">
+							<i class="bi bi-check-lg"></i>
 						</div>
 
-						<!-- STEP Final -->
-						<div id="miniStep2" style="display:none;">
-							<div class="blz-step-success">
-								<div class="blz-step-icon">
-									✅
-								</div>
-								<h5>
-									¡Solicitud enviada!
-								</h5>
-								<p>
-									Te contactaremos por WhatsApp para ayudarte
-									a publicar tu anuncio.
-								</p>
+						<h3>¡Solicitud enviada!</h3>
+						<p>Recibimos tus datos correctamente.
+							Te contactaremos para ayudarte
+							a publicar tu anuncio.</p>
+
+						<button type="button" id="btnCerrarExito" class="blz-btn-secondary">
+							Entendido
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+
+
+	<!---=================================HERO==============================================-->
+	<!--seccion de CTA (call to action) de busqueda-->
+
+	<main id="app" class="estado-home">
+		<section id="hero">
+			<div class="bg-cream">
+				<div class="max-w-screen-xl px-8 mx-auto flex flex-col lg:flex-row">
+					<!--Left Col-->
+					<div id="hero-col-izquierda"
+						class="hero-col-izquierda flex flex-col w-full lg:w-6/12 justify-center  lg:text-left mb-5 md:mb-0">
+						<!-- LOGO DEL PROYECTO -->
+						<div class="hero-logo">
+							<img src="img/logo.png" alt="enlaza2.pe - Carmen de la Legua Reynoso">
+						</div>
+						<!-- TÍTULO -->
+						<h1 data-aos="fade-right" data-aos-once="true"
+							class="titulo-hero text-5xl my-4 font-bold leading-tight text-darken">
+							<span class="text-yellow-500">Encuentra</span> la ayuda que necesitas, hoy
+						</h1>
+						<p id="typing" data-aos="fade-down" data-aos-once="true" data-aos-delay="300"
+							class="text-2xl mb-8  text-5xl my-4 font-bold  "></p>
+						<div data-aos="fade-up" data-aos-once="true" data-aos-delay="700"
+							class="w-full md:flex items-center justify-center lg:justify-start md:space-x-5">
+							<div class="blz-search-box">
+								<span class="blz-search-icon">
+									<i class="bi bi-search"></i>
+								</span>
+								<input id="search" type="text" placeholder="Escribe aquí" />
+								<button class="blz-clear-btn" id="btn-clear-search"><i class="bi bi-x-lg"></i></button>
 							</div>
 						</div>
 					</div>
-		</section>
-	</div>
+					<!--Right Col-->
+					<div class="blz-hero-gallery">
 
-	<h5 id="titulo-resultados" class="text-center mt-5 mb-4" style="display:none;"></h5>
+						<img src="img/girl.png" class="blz-slide active" alt="">
+						<img src="img/girl1.png" class="blz-slide" alt="">
+						<img src="img/girl2.png" class="blz-slide" alt="">
 
-	<!-- NO RESULTS -->
-	<div id="blz-no-results" class="blz-no-results-box" style="display:none;">
-		<img src="images/no-results.jpg" alt="Sin resultados" class="blz-no-results-img">
-		<h3 class="blz-no-results-title">
-			No encontramos anuncios
-		</h3>
-		<p class="blz-no-results-text">
-			Intenta escribir otra palabra<br>
-			o publica tu servicio arriba.
-		</p>
-		<button type="button" class="blz-no-results-btn" onclick="irFormularioServicio()">
-			Publicar mi servicio
-		</button>
-	</div>
-
-
-	<!-- AQUÍ VA EL CTA-->
-	<!--
-	<section class="mt-4 mb-4" id="cta-anuncio">
-		<div class="container">
-			<div class="blz-cta-inline">
-				<div class="blz-cta-icon">📢</div>
-				<div class="blz-cta-content">
-					<div class="blz-cta-inline-title" id="cta-texto">
-						¿Quieres anunciar un servicio?
-						<a href="formulario.html" class="blz-cta-inline-link">
-							👉Siií, deseo publicar!👈
-						</a>
 					</div>
 				</div>
-				<div class="blz-cta-close" onclick="this.parentElement.style.display='none'">✕</div>
 			</div>
-		</div>
-	</section>
--->
+		</section>
 
-
-	<div class="posts-entry posts-entry-sm">
-		<div class="container">
-			<div class="row posts-entry">
-				<div class="col-lg-2" id="tipo1"></div>
+		<!-- BANNERS -->
+		<section id="bloque-categorias">
+			<div class="blz-categorias-header">
+				<h2>Explora por categorías</h2>
+				<p>Encuentra rápidamente lo que necesitas</p>
 			</div>
-		</div>
-	</div>
+			<section>
+				<div id="contenedor-banners" class="banners-wrap container categorias-grid"></div>
+				</div>
+			</section>
+		</section>
 
-	<div class="posts-entry">
-		<div class="container">
-			<div class="row" id="tipo2"></div>
-		</div>
-	</div>
-	<!-- End contenedores dinamicos -->
-
-	<div class="mt-5 mb-5">
-
-	</div>
-
-	<!--Overlay flotante-->
-	<!--	<div id="visor-full" class="visor-full">
-		<div class="visor-header">
-			<span>Vista previa del anuncio</span>
-			<div>
-				<button class="btn-ios btn-expand" onclick="ampliarVista()">⤢ AMPLIAR</button>
-				<button class="btn-ios btn-close" onclick="cerrarVista()">✕ CERRAR</button>
+		<!-- SUBCATEGORIAS -->
+		<section id="resultados-bar" class="resultados-bar container" style="display:none;">
+			<div class="resultados-bar-header">
+				<h3 id="titulo-resultados"></h3>
+				<button id="btn-reset-resultados">✕</button>
 			</div>
-		</div>
+			<div class="resultados-filtro-label">Selecciona: </div>
+			<div id="subcategorias-container" class="blz-badges-wrap"></div>
+		</section>
 
-		<iframe id="visor-iframe" loading="lazy"></iframe>
-	</div>-->
-	<!--End Overlay flotante-->
-	<!-- FONDO OSCURO -->
+		<!-- ANUNCIOS DINAMICOS RENDERIZADOS -->
+		<section id="bloque-anuncios" class="mt-4">
+
+			<div class="resultados-bar-busqueda container">
+				<h3 id="titulo-resultados-buscador"></h3>
+			</div>
+
+
+			<div class="posts-entry">
+				<div class="container w-95">
+					<div class="row" id="tipo1"></div>
+				</div>
+			</div>
+		</section>
+
+	</main>
+
+	<!---================================================================================-->
+
+	<!-- POPUP ABRIR ANUNCIO DRAGABLE-->
 	<div id="blz-overlay-bg" class="blz-overlay-bg" onclick="cerrarSheet()"></div>
-
-	<!-- BOTTOM SHEET -->
 	<div id="blz-bottom-sheet" class="blz-bottom-sheet">
 		<div class="blz-sheet-header" id="dragHandle">
 			<div class="blz-drag-bar"></div>
@@ -291,8 +290,8 @@
 		</div>
 	</div>
 
-
-	<footer class="site-footer">
+	<!--PIE DE PAGINA-->
+	<!--<footer class="site-footer mt-5">
 		<div class="container">
 			<div class="row">
 
@@ -300,20 +299,151 @@
 					<p class="blz-footer-links">
 						<a href="javascript:void(0)" onclick="abrirTerms()">Términos y Condiciones</a>
 					</p>
-					<p>
-						©
+					<p>©
 						<script>document.write(new Date().getFullYear());</script>
-						<strong>enlaza2.pe</strong> | Plataforma de servicios en Carmen de la Legua | Desarrollado por
+						<strong>enlaza2.pe</strong> | Plataforma de servicios en Carmen de la Legua | Un proyecto
+						desarrollado por
 						<a href="https://blazarsystem.pe" target="_blank">Blazar System</a>
+					</p> 
+				</div>
+			</div>
+		</div>
+	</footer>-->
+
+	<!-- PIE DE PÁGINA -->
+	<footer class="site-footer mt-5">
+		<div class="container">
+
+			<div class="blz-footer-info">
+
+				<!-- DESCRIPCIÓN -->
+
+				<div class="blz-footer-about">
+					<h4>¿Qué es Enlaza2.pe?</h4>
+
+					<p>
+						<strong>Enlaza2.pe</strong> es un lugar donde puedes <strong> publicar
+							y encontrar anuncios de todo tipo.</strong>
 					</p>
 
-					<!-- LINKS LEGALES -->
+					<p>
+						¿Buscas un servicio, quieres vender algo, comprar, alquilar
+						o estás ofreciendo tu trabajo?
+						<strong>Aquí puedes encontrar a alguien que busca justo lo
+							que tú tienes para ofrecer.</strong>
+					</p>
 
+					<p>
+						Todo está ordenado por categorías para que puedas <strong>encontrar lo
+							que necesitas o publicar lo que quieres ofrecer de manera fácil
+							y rápida. </strong>
+
+					</p>
+					<p>
+						<strong>Enlaza2.pe: lo que buscas y lo que ofreces, en un solo lugar.</strong>
+					</p>
+				</div>
+
+
+				<!-- CARACTERÍSTICAS -->
+				<div class="blz-footer-column">
+					<h4>Características principales</h4>
+
+					<ul>
+						<li>
+							<i class="bi bi-megaphone-fill"></i>
+							<span><strong>Anuncios:</strong> breves y directos</span>
+						</li>
+
+						<li>
+							<i class="bi bi-grid-fill"></i>
+							<span><strong>Organización:</strong> categorías y búsqueda</span>
+						</li>
+
+						<li>
+							<i class="bi bi-people-fill"></i>
+							<span><strong>Accesibilidad:</strong> particulares y empresas pueden publicar</span>
+						</li>
+
+						<li>
+							<i class="bi bi-telephone-fill"></i>
+							<span><strong>Datos de contacto:</strong> teléfono, dirección o correo</span>
+						</li>
+					</ul>
+				</div>
+
+				<!-- CATEGORÍAS -->
+				<div class="blz-footer-column">
+					<h4>División de categorías</h4>
+
+					<ul>
+						<li>
+							<i class="bi bi-tools"></i>
+							Servicios generales
+						</li>
+
+						<li>
+							<i class="bi bi-basket-fill"></i>
+							Comercio de productos y alimentos
+						</li>
+
+						<li>
+							<i class="bi bi-heart-pulse-fill"></i>
+							Sector salud, bienestar y cuidado
+						</li>
+
+						<li>
+							<i class="bi bi-briefcase-fill"></i>
+							Sector técnico y profesional
+						</li>
+
+						<li>
+							<i class="bi bi-house-fill"></i>
+							Inmobiliaria y clasificados
+						</li>
+					</ul>
 				</div>
 
 			</div>
+
+			<!-- SEPARADOR -->
+			<div class="blz-footer-divider"></div>
+
+			<!-- PIE LEGAL -->
+			<div class="blz-footer-bottom">
+
+				<div class="blz-footer-links">
+					<a href="javascript:void(0)" onclick="abrirTerms()">
+						Términos y Condiciones
+					</a>
+				</div>
+
+				<p>
+					©
+					<script>document.write(new Date().getFullYear());</script>
+					<strong>enlaza2.pe</strong>
+					<span class="blz-footer-separator">|</span>
+					Plataforma de servicios y clasificados locales en Carmen de la Legua
+				</p>
+
+				<p class="blz-footer-developed">
+					Un proyecto desarrollado por
+					<a href="https://blazarsystem.pe" target="_blank" rel="noopener">
+						Blazar System
+					</a>
+				</p>
+
+			</div>
+
 		</div>
 	</footer>
+
+
+	<!-- =========================================
+     FORMULARIO DE PUBLICACIÓN
+========================================= -->
+
+
 
 	<!-- Preloader -->
 	<div id="overlayer"></div>
@@ -323,8 +453,7 @@
 		</div>
 	</div>
 
-	<!--terminos modal-->
-
+	<!--POPUP TERMINOS Y CONDICIONES-->
 	<div class="blz-terms-overlay" id="blzTerms" style="display:none;">
 		<div class="blz-terms-modal">
 
@@ -343,6 +472,7 @@
 
 
 
+	<script src="js/enlaza2-preloader.js"></script>
 	<script src="js/bootstrap.bundle.min.js"></script>
 	<script src="js/tiny-slider.js"></script>
 
@@ -355,16 +485,24 @@
 	<script src="js/counter.js"></script>
 	<script src="js/custom.js"></script>
 
-	<script src="js/enlaza2-categorias-menu.js"></script>
+	<script src="js/enlaza2-costants.js"></script>
+
 	<script src="js/enlaza2-typing-categorias.js"></script>
 
-	<script src="js/enlaza2-render.js"></script>
+	<script src="js/enlaza2-renderAnuncios.js"></script>
 	<script src="js/enlaza2-modal.js"></script>
 	<script src="js/enlaza2-visor.js"></script>
 	<script src="js/enlaza2-blz-terms.js"></script>
 	<script src="js/enlaza2-formulario.js"></script>
-	<script src="js/enlaza2-buscador.js"></script>
+	<!--<script src="js/enlaza2-AnuncioViaBusqueda.js"></script>-->
+	<script src="js/enlaza2-AnunciosViaBanners.js"></script>
 	<script src="js/enlaza2-compartir.js"></script>
+	<script src="js/enlaza2-arq-estados.js"></script>
+	<script src="js/enlaza2-galeriahero.js"></script>
+
+	<script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.min.js"></script>
+	<script src="js/enlaza2-buscador.js"></script>
+
 </body>
 
 </html>

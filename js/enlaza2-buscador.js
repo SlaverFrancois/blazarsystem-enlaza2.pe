@@ -1,349 +1,1264 @@
-let anuncios = [];
+document.addEventListener("DOMContentLoaded", async () => {
 
-fetch("json/anuncios.json")
-  .then(res => res.json())
-  .then(data => {
-    anuncios = data;
+    const searchInput = document.getElementById("search");
+    const contenedorResultados = document.getElementById("tipo1");
+    const tituloResultados = document.getElementById("titulo-resultados-buscador");
+    const clearButton = document.getElementById("btn-clear-search");
+    const barraResultados = document.querySelector(".resultados-bar-busqueda");
+    const hero = document.getElementById("hero");
 
-    mostrarInicio();
+    const ANUNCIOS_POR_PAGINA = 6;
 
-    const palabras = new Set();// extraer palabras clave
+    let paginaActual = 1;
+    let observerScroll = null;
 
-    data.forEach(a => {
-      palabras.add(a.rubro);
-      palabras.add(a.subcategory);
-      palabras.add(a.especiality);
-      a.skills.forEach(s => palabras.add(s));
-    });
 
-    const lista = Array.from(palabras);
-    const input = document.getElementById("search");
-
-    input.addEventListener("input", () => {
-      const valor = input.value.toLowerCase();
-      const box = document.getElementById("suggestions");
-
-      if (valor.trim() === "") {// SI ESTÁ VACÍO → OCULTAR (incluye la X del móvil)
-        box.style.display = "none";
-        box.innerHTML = "";
-        document.getElementById("suggestions").innerHTML = "";
+    if (!searchInput || !contenedorResultados) {
+        console.error("No se encontró #search o #tipo1.");
         return;
-      }
-
-      const sugerencias = lista.filter(p =>
-        p.toLowerCase().includes(valor)
-      );
-
-      if (sugerencias.length === 0) {// si NO hay resultados
-        mostrarNoExiste(valor);
-      } else {
-        mostrarSugerencias(sugerencias);
-      }
-    });
-  });
-
-function mostrarSugerencias(lista) {
-  const box = document.getElementById("suggestions");
-  box.innerHTML = "";
-  if (lista.length === 0) {
-    box.style.display = "none";
-    return;
-  }
-  box.style.display = "block"; //   IMPORTANTE
-  const max = lista.slice(0, 15);// LIMITAR A 20 SOLO VISUALMENTE 
-  max.forEach(item => {
-    const div = document.createElement("div");
-    div.innerHTML = `<span class="blz-lupa">🔍︎</span> ${item}`;
-    div.dataset.valor = item; //guardar valor limpio
-    div.onclick = () => {
-      document.getElementById("search").value = div.dataset.valor;
-      filtrarAnuncios(div.dataset.valor);
-      box.style.display = "none"; // cerrar al elegir
-    };
-    box.appendChild(div);
-  });
-
-  if (lista.length > 15) {// Indicar que hay más resultados
-    const more = document.createElement("div");
-    more.textContent = `+${lista.length - 15} más resultados...`;
-    more.style.fontSize = "13px";
-    more.style.color = "#666";
-    more.style.textAlign = "center";
-    more.style.padding = "8px";
-    box.appendChild(more);
-  }
-}
-
-function filtrarAnuncios(texto, modo = "general") {
-  const titulo = document.getElementById("titulo-resultados");// ocultar título al buscar
-  titulo.style.display = "block";
-  const t = texto.toLowerCase();
-  const resultados = anuncios.filter(a => {
-    if (modo === "subcategoria") {
-      return a.subcategory.toLowerCase() === t;
     }
-    return (
-      a.rubro.toLowerCase().includes(t) ||
-      a.subcategory.toLowerCase().includes(t) ||
-      a.especiality.toLowerCase().includes(t) ||
-      a.skills.some(s => s.toLowerCase().includes(t))
-    );
-  });
 
-  if (resultados.length === 0) {
-    limpiarAviso();
-    renderAnuncios([]); // opcional
-    actualizarMensajeCTA(false);
-    mostrarNoResults();
-  } else {
-    limpiarAviso();
-    renderAnuncios(resultados);
-    actualizarMensajeCTA(true);
-    ocultarNoResults();
-  }
-}
+    let anuncios = [];
+    let miniSearch = null;
 
-function mostrarAvisoSinResultados(categoria) {/*Aviso y redireccion a formulario*/
+    // =====================================================
+    // CONFIGURACIÓN
+    // =====================================================
 
-  for (let i = 1; i <= 2; i++) {// limpiar otros diseños
-    document.getElementById("tipo" + i).innerHTML = "";
-  }
-  const contenedor = document.getElementById("tipo2");//usar plantilla para mostrar anuncio
+    const PALABRAS_IGNORADAS = new Set([
+        "a", "al", "de", "del", "el", "la", "las", "los",
+        "en", "para", "por", "con", "sin", "y", "o",
+        "un", "una", "unos", "unas", "que", "se",
+        "mi", "tu", "su"
+    ]);
 
-  contenedor.innerHTML = ` ... `; //reutilizacion
-  actualizarCTA(0);
-}
+    const ANUNCIOS_POR_CARGA = 6;
 
-/*Anuncios destacados y anuncios con featured de valor 1*/
-function mostrarInicio() {
-  const titulo = document.getElementById("titulo-resultados");
-  titulo.textContent = "📢Anuncios destacados";
-  titulo.style.display = "block"; // mostrar
+    let resultadosBusqueda = [];
+    let cantidadMostrada = 0;
 
-  let destacados = anuncios.filter(a => a.featured);//  1. destacados primero
-  destacados = destacados.slice(0, 6); //  limitar (no saturar)
-  
-  if (destacados.length < 6) { //  si no hay suficientes, completar con otros
-    const otros = anuncios
-      .filter(a => !a.featured)
-      .slice(0, 6 - destacados.length);
-    destacados = destacados.concat(otros);
-  }
-  renderAnuncios(destacados);
-  ocultarNoResults();
-  actualizarCTA(destacados.length);
-  actualizarMensajeCTA(destacados.length > 0);
-}
+    // =====================================================
+    // NORMALIZAR TEXTO
+    // =====================================================
 
-function limpiarAviso() {
-  const contenedor = document.getElementById("tipo2");
-  if (contenedor) {
-    contenedor.innerHTML = "";
-  }
-}
+    function normalizarTexto(texto) {
 
-function hayResultados() {
-  const contenedores = ["tipo1", "tipo2"];
+        return String(texto ?? "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^\p{L}\p{N}\s]/gu, " ")
+            .replace(/\s+/g, " ")
+            .toLowerCase()
+            .trim();
 
-  return contenedores.some(id => {
-    const el = document.getElementById(id);
-    if (!el) return false;
-    const anuncios = el.querySelectorAll(".blog-entry, .col-md-6, .col-md-4");//SOLO contar anuncios reales (no avisos)
-    return anuncios.length > 0;
-  });
-}
+    }
 
-function actualizarCTA(cantidadResultados) {
-  const cta = document.getElementById("cta-publicar");
-  if (!cta) return;
+    // =====================================================
+    // NORMALIZAR SINGULAR / PLURAL
+    // =====================================================
 
-  if (cantidadResultados > 0) {
-    cta.style.display = "block";
-  } else {
-    cta.style.display = "none";
-  }
-}
+    function normalizarSingular(palabra) {
 
-document.addEventListener("click", function (e) {/*ocultar al hacer click*/
-  const wrapper = document.querySelector(".blz-search-wrapper");
-  const box = document.getElementById("suggestions");
-
-  if (!wrapper.contains(e.target)) {
-    box.style.display = "none";
-  }
-});
-
-document.getElementById("search")?.addEventListener("focus", () => {
-  const input = document.getElementById("search");
-
-  if (input.value.trim() !== "") {
-    document.getElementById("suggestions").style.display = "block";
-  }
-});
-
-function irABuscador() {/*mini buscador*/
-  const input = document.getElementById("search");
-  if (!input) return;
-  input.focus();//   1. activar teclado inmediatamente
-  input.select();//   2. opcional: seleccionar texto (UX)
-  input.scrollIntoView({//   3. luego hacer scroll suave
-    behavior: "smooth",
-    block: "center"
-  });
-}
-
-let menuAbierto = false;
-
-function abrirCategorias() {
-  if (menuAbierto) return; //evita duplicados
-
-  document.body.classList.add("offcanvas-menu");
-  menuAbierto = true;
-
-  history.pushState({ menu: true }, "");// agregar estado SOLO UNA VEZ
-}
-
-/* cerrar menú */
-function cerrarCategorias() {
-  if (!menuAbierto) return;
-  document.body.classList.remove("offcanvas-menu");
-  menuAbierto = false;
-  if (history.state && history.state.menu) {//regresar en el historial SOLO si corresponde
-    history.back();
-  }
-}
-
-/* botón ATRÁS del navegador */
-window.addEventListener("popstate", function (event) {
-
-  if (menuAbierto) {
-    document.body.classList.remove("offcanvas-menu");
-    menuAbierto = false;
-  }
-});
-
-/* OCULTAR MINI BUSCADOR CUANDO CTA ES VISIBLE */
-document.addEventListener("DOMContentLoaded", () => {
-  const cta = document.getElementById("cta-anuncio");
-  const mini = document.getElementById("miniBuscador");
-  if (!cta || !mini) return;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(entry => {
-
-        if (entry.isIntersecting) {
-          mini.classList.add("oculto");
-        } else {
-          mini.classList.remove("oculto");
+        if (palabra.length <= 4) {
+            return palabra;
         }
 
-      });
-    },
-    {
-      threshold: 0.4
+        if (palabra.endsWith("es")) {
+            return palabra.slice(0, -2);
+        }
+
+        if (palabra.endsWith("s")) {
+            return palabra.slice(0, -1);
+        }
+
+        return palabra;
+
     }
-  );
-  observer.observe(cta);
+
+    // =====================================================
+    // OBTENER TÉRMINOS DE BÚSQUEDA
+    // =====================================================
+
+    function obtenerTerminos(texto) {
+
+        const normalizado = normalizarTexto(texto);
+
+        if (!normalizado) {
+            return [];
+        }
+
+        return normalizado
+            .split(/\s+/)
+            .filter(Boolean)
+
+            // IMPORTANTE:
+            // ahora permitimos palabras de 1 carácter
+            .filter(palabra => palabra.length > 0)
+
+            .filter(palabra =>
+                !PALABRAS_IGNORADAS.has(palabra)
+            )
+
+            .map(normalizarSingular);
+
+    }
+
+    // =====================================================
+    // OBTENER TÉRMINOS DE BÚSQUEDA 2
+    // =====================================================
+
+
+    function obtenerTerminosBusqueda(texto) {
+
+        const normalizado =
+            normalizarTexto(texto);
+
+        if (!normalizado) {
+            return [];
+        }
+
+        return normalizado
+            .split(/\s+/)
+            .filter(Boolean);
+
+    }
+
+    // =====================================================
+    // CARGAR ANUNCIOS
+    // =====================================================
+
+    try {
+
+        const respuesta =
+            await fetch("json/anuncios.json");
+
+        if (!respuesta.ok) {
+            throw new Error(
+                "No se pudo cargar anuncios.json"
+            );
+        }
+
+        anuncios = await respuesta.json();
+
+    } catch (error) {
+
+        console.error(
+            "Error cargando anuncios.json:",
+            error
+        );
+
+        return;
+    }
+
+    // =====================================================
+    // PREPARAR DOCUMENTOS
+    // =====================================================
+
+    const documentos = anuncios.map(anuncio => {
+
+        const keywordsOriginales =
+            anuncio.keywords || "";
+
+        const keywordsNormalizadas =
+            normalizarTexto(keywordsOriginales);
+
+        return {
+
+            ...anuncio,
+
+            id: String(anuncio.idanuncio),
+
+            keywordsBusqueda:
+                keywordsNormalizadas
+
+        };
+
+    });
+
+    // =====================================================
+    // CREAR MINISEARCH
+    // =====================================================
+
+    miniSearch = new MiniSearch({
+
+        fields: [
+            "keywordsBusqueda"
+        ],
+
+        storeFields: [
+            "idanuncio",
+            "subcategory",
+            "keywords",
+            "web",
+            "featured",
+            "titulo",
+            "descripcion",
+            "imagenes",
+            "tipoanuncio",
+            "creado"
+        ],
+
+        processTerm: term => {
+
+            return normalizarTexto(term);
+
+        }
+
+    });
+
+    miniSearch.addAll(documentos);
+
+    console.log(
+        "MiniSearch listo:",
+        anuncios.length,
+        "anuncios indexados."
+    );
+
+
+
+
+    // =====================================================
+    // BUSQUEDA EN TIEMPO REAL
+    // =====================================================
+
+    let temporizadorBusqueda = null;
+
+    /* searchInput.addEventListener(
+         "input",
+         function () {
+ 
+             // Mostrar / ocultar X
+             if (clearButton) {
+ 
+                 clearButton.style.display =
+                     searchInput.value.trim()
+                         ? "flex"
+                         : "none";
+ 
+             }
+ 
+             clearTimeout(
+                 temporizadorBusqueda
+             );
+ 
+             temporizadorBusqueda =
+                 setTimeout(() => {
+ 
+                     ejecutarBusqueda(
+                         searchInput.value
+                     );
+ 
+                 }, 120);
+ 
+         }
+     );*/
+
+    // =====================================================
+    // LISTENER BUSCADOR
+    // =====================================================
+
+    searchInput.addEventListener(
+        "input",
+        function () {
+
+            const tieneTexto =
+                searchInput.value.trim().length > 0;
+
+
+            // -------------------------------------------
+            // BOTÓN X
+            // -------------------------------------------
+
+            if (clearButton) {
+
+                clearButton.style.display =
+                    tieneTexto
+                        ? "flex"
+                        : "none";
+
+            }
+
+
+            // -------------------------------------------
+            // ACTIVAR / DESACTIVAR MODO BÚSQUEDA
+            // -------------------------------------------
+
+            if (hero) {
+
+                hero.classList.toggle(
+                    "busqueda-activa",
+                    tieneTexto
+                );
+
+            }
+
+
+            // -------------------------------------------
+            // DEBOUNCE
+            // -------------------------------------------
+
+            clearTimeout(
+                temporizadorBusqueda
+            );
+
+            temporizadorBusqueda =
+                setTimeout(() => {
+
+                    ejecutarBusqueda(
+                        searchInput.value
+                    );
+
+                }, 120);
+
+        }
+    );
+
+
+    // =====================================================
+    // EJECUTAR BÚSQUEDA
+    // =====================================================
+
+    function ejecutarBusqueda(texto) {
+
+        const textoOriginal =
+            texto.trim();
+
+        const terminos =
+            obtenerTerminosBusqueda(textoOriginal);
+
+        // ---------------------------------------------
+        // INPUT VACÍO
+        // ---------------------------------------------
+
+        if (!textoOriginal || terminos.length === 0) {
+
+            restaurarEstadoNormal();
+
+            return;
+        }
+
+        // ---------------------------------------------
+        // ACTIVAR ESTADO DE BÚSQUEDA
+        // ---------------------------------------------
+
+        activarEstadoBusqueda();
+
+        // ---------------------------------------------
+        // CONSULTA
+        // ---------------------------------------------
+
+        const consulta =
+            terminos.join(" ");
+
+        const resultados =
+            miniSearch.search(
+                consulta,
+                {
+                    combineWith: "AND",
+
+                    // IMPORTANTE
+                    // Permite buscar:
+                    // c
+                    // ch
+                    // chi
+                    // chif
+                    // chifa
+                    prefix: true,
+
+                    fuzzy: false
+                }
+            );
+
+        console.log(
+            "Búsqueda:",
+            textoOriginal,
+            "Términos:",
+            terminos,
+            "Resultados:",
+            resultados.length
+        );
+
+        // ---------------------------------------------
+        // CONVERTIR RESULTADOS A ANUNCIOS
+        // ---------------------------------------------
+
+        resultadosBusqueda =
+            resultados
+                .map(resultado => {
+
+                    return anuncios.find(
+                        anuncio =>
+                            String(
+                                anuncio.idanuncio
+                            ) ===
+                            String(
+                                resultado.id
+                            )
+                    );
+
+                })
+                .filter(Boolean);
+
+        // ---------------------------------------------
+        // ALEATORIZAR
+        // ---------------------------------------------
+
+        resultadosBusqueda =
+            mezclarAleatoriamente(
+                resultadosBusqueda
+            );
+
+        // ---------------------------------------------
+        // REINICIAR PAGINACIÓN
+        // ---------------------------------------------
+
+        cantidadMostrada = 0;
+
+        // ---------------------------------------------
+        // TÍTULO
+        // ---------------------------------------------
+
+        actualizarTituloResultados(
+            textoOriginal,
+            resultadosBusqueda.length
+        );
+
+        // ---------------------------------------------
+        // RENDERIZAR
+        // ---------------------------------------------
+
+        renderizarResultados();
+
+    }
+
+    // =====================================================
+    // RENDERIZAR RESULTADOS
+    // =====================================================
+
+    function renderizarResultados() {
+
+        contenedorResultados.innerHTML = "";
+
+        paginaActual = 1;
+
+        if (!resultadosBusqueda.length) {
+
+            contenedorResultados.innerHTML = `
+            <div class="col-12">
+                <div class="blz-sin-resultados">
+
+                    <i class="bi bi-search"></i>
+
+                    <h4>No encontramos anuncios</h4>
+
+                    <p>
+                        Prueba con otras palabras.
+                    </p>
+
+                </div>
+            </div>
+        `;
+
+            detenerScrollAutomatico();
+
+            return;
+        }
+
+        mostrarPaginaResultados(1);
+
+        prepararScrollAutomatico();
+    }
+
+    function mostrarPaginaResultados(numeroPagina) {
+
+        const inicio =
+            (numeroPagina - 1) *
+            ANUNCIOS_POR_PAGINA;
+
+        const fin =
+            inicio +
+            ANUNCIOS_POR_PAGINA;
+
+        const anunciosPagina =
+            resultadosBusqueda.slice(
+                inicio,
+                fin
+            );
+
+        if (!anunciosPagina.length) {
+            return;
+        }
+
+        if (numeroPagina > 1) {
+
+            const separador =
+                document.createElement("div");
+
+            separador.className =
+                "col-12 blz-pagina-separador";
+
+            separador.innerHTML = `
+            <div class="blz-pagina-titulo">
+                Página ${numeroPagina}
+            </div>
+        `;
+
+            contenedorResultados.appendChild(
+                separador
+            );
+        }
+
+
+        // -----------------------------------------------
+        // Renderizar anuncios
+        // -----------------------------------------------
+
+        anunciosPagina.forEach(anuncio => {
+
+            const palabrasCoincidentes =
+                obtenerCoincidencias(
+                    anuncio.keywords,
+                    searchInput.value
+                );
+
+            contenedorResultados.insertAdjacentHTML(
+                "beforeend",
+                crearCardBusqueda(
+                    anuncio,
+                    palabrasCoincidentes
+                )
+            );
+
+        });
+
+
+        paginaActual = numeroPagina;
+    }
+
+    // -----------------------------------------------
+    // Separador / título de página
+    // -----------------------------------------------
+    /*
+        const separador = document.createElement("div");
+    
+        separador.className =
+            "col-12 blz-pagina-separador";
+    
+        separador.innerHTML = `
+            <div class="blz-pagina-titulo">
+                Página ${numeroPagina}
+            </div>
+        `;
+    
+        contenedorResultados.appendChild(
+            separador
+        );
+    
+    
+        // -----------------------------------------------
+        // Anuncios
+        // -----------------------------------------------
+    
+        anunciosPagina.forEach(anuncio => {
+    
+            const palabrasCoincidentes =
+                obtenerCoincidencias(
+                    anuncio.keywords,
+                    searchInput.value
+                );
+    
+            const html =
+                crearCardBusqueda(
+                    anuncio,
+                    palabrasCoincidentes
+                );
+    
+            contenedorResultados.insertAdjacentHTML(
+                "beforeend",
+                html
+            );
+    
+        });
+    
+    
+        paginaActual = numeroPagina;
+    }*/
+
+
+
+    function prepararScrollAutomatico() {
+
+        detenerScrollAutomatico();
+
+        const totalPaginas =
+            Math.ceil(
+                resultadosBusqueda.length /
+                ANUNCIOS_POR_PAGINA
+            );
+
+        if (totalPaginas <= 1) {
+            return;
+        }
+
+
+        const sentinel =
+            document.createElement("div");
+
+        sentinel.id =
+            "blz-scroll-sentinel";
+
+        sentinel.className =
+            "blz-scroll-sentinel";
+
+        contenedorResultados.appendChild(
+            sentinel
+        );
+
+
+        observerScroll =
+            new IntersectionObserver(
+                entries => {
+
+                    entries.forEach(entry => {
+
+                        if (
+                            !entry.isIntersecting
+                        ) {
+                            return;
+                        }
+
+
+                        const siguientePagina =
+                            paginaActual + 1;
+
+
+                        if (
+                            siguientePagina >
+                            totalPaginas
+                        ) {
+
+                            detenerScrollAutomatico();
+
+                            return;
+                        }
+
+
+                        // Quitar sentinel actual
+                        sentinel.remove();
+
+
+                        // Mostrar siguiente página
+                        mostrarPaginaResultados(
+                            siguientePagina
+                        );
+
+
+                        // Crear nuevo sentinel
+                        prepararScrollAutomatico();
+
+                    });
+
+                },
+                {
+                    root: null,
+
+                    rootMargin:
+                        "0px 0px 250px 0px",
+
+                    threshold: 0
+                }
+            );
+
+
+        observerScroll.observe(
+            sentinel
+        );
+    }
+
+    // ---------------------------------
+    //    SCROLL AUTOMATICO
+    // ---------------------------------
+
+
+    function prepararScrollAutomatico() {
+
+        detenerScrollAutomatico();
+
+        const totalPaginas =
+            Math.ceil(
+                resultadosBusqueda.length /
+                ANUNCIOS_POR_PAGINA
+            );
+
+        if (totalPaginas <= 1) {
+            return;
+        }
+
+
+        const sentinel =
+            document.createElement("div");
+
+        sentinel.id =
+            "blz-scroll-sentinel";
+
+        sentinel.className =
+            "blz-scroll-sentinel";
+
+        contenedorResultados.appendChild(
+            sentinel
+        );
+
+
+        observerScroll =
+            new IntersectionObserver(
+                entries => {
+
+                    entries.forEach(entry => {
+
+                        if (
+                            !entry.isIntersecting
+                        ) {
+                            return;
+                        }
+
+
+                        const siguientePagina =
+                            paginaActual + 1;
+
+
+                        if (
+                            siguientePagina >
+                            totalPaginas
+                        ) {
+
+                            detenerScrollAutomatico();
+
+                            return;
+                        }
+
+
+                        // Quitar sentinel actual
+                        sentinel.remove();
+
+
+                        // Mostrar siguiente página
+                        mostrarPaginaResultados(
+                            siguientePagina
+                        );
+
+
+                        // Crear nuevo sentinel
+                        prepararScrollAutomatico();
+
+                    });
+
+                },
+                {
+                    root: null,
+
+                    rootMargin:
+                        "0px 0px 250px 0px",
+
+                    threshold: 0
+                }
+            );
+
+
+        observerScroll.observe(
+            sentinel
+        );
+    }
+
+
+    function detenerScrollAutomatico() {
+
+        if (observerScroll) {
+
+            observerScroll.disconnect();
+
+            observerScroll = null;
+
+        }
+
+        const sentinel =
+            document.getElementById(
+                "blz-scroll-sentinel"
+            );
+
+        if (sentinel) {
+            sentinel.remove();
+        }
+    }
+
+
+    /* =====================================================
+   OBTENER KEYWORDS COINCIDENTES
+===================================================== */
+
+    function obtenerCoincidencias(
+        keywords,
+        textoBuscado
+    ) {
+
+        const consulta =
+            normalizarTexto(textoBuscado);
+
+        if (!consulta) {
+            return [];
+        }
+
+
+        // ================================================
+        // TEXTO BUSCADO
+        // ================================================
+
+        const terminosBusqueda =
+            consulta
+                .split(/\s+/)
+                .filter(Boolean);
+
+
+        if (!terminosBusqueda.length) {
+            return [];
+        }
+
+
+        // ================================================
+        // KEYWORDS DEL JSON
+        //
+        // Ejemplo:
+        //
+        // "mudanza flete transporte carga muebles"
+        //
+        // se convierte en:
+        //
+        // ["mudanza", "flete", "transporte",
+        //  "carga", "muebles"]
+        // ================================================
+
+        const palabrasOriginales =
+            String(keywords ?? "")
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean);
+
+
+        const resultado = [];
+
+
+        // ================================================
+        // COMPARAR CADA KEYWORD
+        // ================================================
+
+        palabrasOriginales.forEach(
+            palabraOriginal => {
+
+                const palabraNormalizada =
+                    normalizarTexto(
+                        palabraOriginal
+                    );
+
+
+                // ============================================
+                // ¿LA KEYWORD CONTIENE LO QUE ESCRIBIÓ?
+                //
+                // c     → camion
+                // co    → camion
+                // con   → construccion
+                // mud   → mudanza
+                // ============================================
+
+                const coincide =
+                    terminosBusqueda.every(
+                        termino =>
+                            palabraNormalizada.includes(
+                                termino
+                            )
+                    );
+
+
+                if (
+                    coincide &&
+                    !resultado.includes(
+                        palabraOriginal
+                    )
+                ) {
+
+                    resultado.push(
+                        palabraOriginal
+                    );
+
+                }
+
+            }
+        );
+
+
+        return resultado;
+
+    }
+
+    // =====================================================
+    // CARD
+    // =====================================================
+
+    /* function crearCardBusqueda(
+         anuncio,
+         palabrasCoincidentes
+     ) {
+ 
+         return diseño1(
+             anuncio,
+             palabrasCoincidentes
+         );
+ 
+     }*/
+
+    function crearCardBusqueda(
+        anuncio,
+        palabrasCoincidentes
+    ) {
+
+        if (Number(anuncio.tipoanuncio) === 2) {
+
+            return diseño2(
+                anuncio,
+                palabrasCoincidentes
+            );
+
+        }
+
+        return diseño1(
+            anuncio,
+            palabrasCoincidentes
+        );
+
+    }
+
+    // =====================================================
+    // MEZCLAR ALEATORIAMENTE
+    // Fisher-Yates
+    // =====================================================
+
+    function mezclarAleatoriamente(array) {
+
+        const copia =
+            [...array];
+
+        for (
+            let i = copia.length - 1;
+            i > 0;
+            i--
+        ) {
+
+            const j =
+                Math.floor(
+                    Math.random() * (i + 1)
+                );
+
+            [
+                copia[i],
+                copia[j]
+            ] = [
+                    copia[j],
+                    copia[i]
+                ];
+
+        }
+
+        return copia;
+
+    }
+
+    // =====================================================
+    // TÍTULO DE RESULTADOS
+    // =====================================================
+
+    function actualizarTituloResultados(
+        texto,
+        cantidad
+    ) {
+
+        if (
+            !tituloResultados ||
+            !barraResultados
+        ) {
+            return;
+        }
+
+        tituloResultados.innerHTML = `
+        <strong>${cantidad}</strong>
+        ${cantidad === 1
+                ? "anuncio encontrado"
+                : "anuncios encontrados"}
+        para
+        <strong>"${escaparHTML(texto)}"</strong>
+    `;
+
+        barraResultados.style.display =
+            "block";
+
+
+    }
+
+    // =====================================================
+    // RESTAURAR ESTADO NORMAL
+    // =====================================================
+
+    function restaurarEstadoNormal() {
+
+        resultadosBusqueda = [];
+
+        cantidadMostrada = 0;
+
+        contenedorResultados.innerHTML = "";
+
+        if (tituloResultados) {
+            tituloResultados.innerHTML = "";
+        }
+
+        if (barraResultados) {
+            barraResultados.style.display = "none";
+        }
+
+        restaurarEstadoHero();
+
+        if (
+            typeof mostrarCategoriasInicio ===
+            "function"
+        ) {
+
+            mostrarCategoriasInicio();
+
+        }
+
+    }
+
+    // =====================================================
+    // ACTIVAR ESTADO DE BÚSQUEDA
+    // =====================================================
+
+    function activarEstadoBusqueda() {
+
+        const app =
+            document.getElementById("app");
+
+        const hero =
+            document.getElementById("hero");
+
+        if (app) {
+
+            app.classList.add(
+                "estado-busqueda"
+            );
+
+            app.classList.remove(
+                "estado-home"
+            );
+
+        }
+
+        if (hero) {
+
+            hero.classList.add(
+                "hero-buscando"
+            );
+
+        }
+
+    }
+
+    // =====================================================
+    // RESTAURAR HERO
+    // =====================================================
+
+    function restaurarEstadoHero() {
+
+        const app =
+            document.getElementById("app");
+
+        const hero =
+            document.getElementById("hero");
+
+        if (app) {
+
+            app.classList.remove(
+                "estado-busqueda"
+            );
+
+            app.classList.add(
+                "estado-home"
+            );
+
+        }
+
+        if (hero) {
+
+            hero.classList.remove(
+                "hero-buscando"
+            );
+
+        }
+
+    }
+
+    // =====================================================
+    // LISTENER BOTÓN X
+    // =====================================================
+
+    if (clearButton) {
+
+        clearButton.addEventListener(
+            "click",
+            () => {
+
+                // -----------------------------------------
+                // LIMPIAR INPUT
+                // -----------------------------------------
+
+                searchInput.value = "";
+
+
+                // -----------------------------------------
+                // OCULTAR X
+                // -----------------------------------------
+
+                clearButton.style.display = "none";
+
+
+                // -----------------------------------------
+                // RESTAURAR HERO
+                // -----------------------------------------
+
+                if (hero) {
+
+                    hero.classList.remove(
+                        "busqueda-activa"
+                    );
+
+                }
+
+
+                // -----------------------------------------
+                // OCULTAR SUGERENCIAS
+                // -----------------------------------------
+
+                const suggestions =
+                    document.getElementById(
+                        "suggestions"
+                    );
+
+                if (suggestions) {
+
+                    suggestions.style.display =
+                        "none";
+
+                }
+
+
+                // -----------------------------------------
+                // RESTAURAR ESTADO NORMAL
+                // -----------------------------------------
+
+                restaurarEstadoNormal();
+
+
+                // -----------------------------------------
+                // DEVOLVER FOCO
+                // -----------------------------------------
+
+                searchInput.focus();
+
+            }
+        );
+
+    }
+
 });
 
-/*Reutilizar div de CTA*/
-function actualizarMensajeCTA(hayResultados) {
-  const texto = document.getElementById("cta-texto");
-  const cta = document.getElementById("cta-anuncio");
 
-  if (!texto || !cta) return;
+//agregado:
 
-  if (hayResultados) {
-    texto.innerHTML = `
-      ¿Quieres anunciar un servicio?
-      <a href="formulario.html" class="blz-cta-inline-link">
-        👉Siií, quiero anunciar aquí!👈
-      </a>
-    `;
-  } else {
-    texto.innerHTML = `
-      Sé el primero en ofrecer este servicio ¡gana clientes!
-      <a href="formulario.html" class="blz-cta-inline-link">
-        👉Siií, quiero anunciar aquí!👈
-      </a>
-    `;
-  }
-  cta.style.display = "block"; // siempre visible cuando aplica
+/* =====================================================
+    ESCAPAR HTML (FUNCIONA)
+ ===================================================== */
+
+function escaparHTML(valor) {
+    return String(valor)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
 
-/*En suggestions cuando no existe lo que escriben, sale este mensaje*/
-function mostrarNoExiste(texto) {
-  const box = document.getElementById("suggestions");
-  box.innerHTML = `
-    <div class="blz-no-result">
-      <div class="blz-no-title">
-        ❌ No encontramos "<strong>${texto}</strong>"
-      </div>
-      <div class="blz-no-cta">
-        👉 Sé el primero en ofrecer este servicio
-        <div class="blz-no-btn" id="btnNoExiste"> Completar aquí </div>        
-      </div>
-    </div>
-  `;
+/* =====================================================
+   BOTÓN MINI BUSCAR 
+===================================================== */
 
-  /* CLICK SOLO EN BOTON */
-  document
-    .getElementById("btnNoExiste")
-    .addEventListener("click", () => {
-      const input =
-        document.getElementById("miniServicio");
-      if (!input) return;
-      /* OCULTAR SUGGESTIONS */
-      box.style.display = "none";
-      /* LIMPIAR BUSCADOR */
-      document.getElementById("search").value = "";
-      /* FOCUS */
-      input.focus();
-      input.scrollIntoView({
+function irABuscador() {
+    const input = document.getElementById("search");
+    if (!input) return;
+    input.focus();//   1. activar teclado inmediatamente
+    input.select();//   2. opcional: seleccionar texto (UX)
+    input.scrollIntoView({//   3. luego hacer scroll suave
         behavior: "smooth",
         block: "center"
-      });
+    });
+}
 
-     /* SACUDIDA */
-    input.classList.add("blz-shake");
-    setTimeout(() => {
-      input.classList.remove("blz-shake");
-    }, 2500);
+document.addEventListener("DOMContentLoaded", () => {
+    const cta = document.getElementById("hero");
+    const mini = document.getElementById("miniBuscador");
+    if (!cta || !mini) return;
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    mini.classList.add("oculto");
+                } else {
+                    mini.classList.remove("oculto");
+                }
+            });
+        },
+        {
+            threshold: 0.4
+        }
+    );
+    observer.observe(cta);
 });
 
-  /* MOSTRAR BOX */
-  box.style.display = "block";
+
+//variable automática para altura de nav
+
+function actualizarAlturaNav() {
+
+    const nav =
+        document.querySelector(
+            ".site-nav"
+        );
+
+    if (!nav) {
+        return;
+    }
+
+    const altura =
+        nav.offsetHeight;
+
+    document.documentElement.style
+        .setProperty(
+            "--nav-height",
+            `${altura}px`
+        );
 }
 
 
-/*NO RESULT*/
+window.addEventListener(
+    "load",
+    actualizarAlturaNav
+);
 
-function mostrarNoResults() {
-	const box =
-		document.getElementById("blz-no-results");
-	if (!box) return;
-	box.style.display = "block";
-}
-
-function ocultarNoResults() {
-	const box =
-		document.getElementById("blz-no-results");
-	if (!box) return;
-	box.style.display = "none";
-}
-
-function irFormularioServicio() {
-	const input =
-		document.getElementById("miniServicio");
-	if (!input) return;
-	input.focus();
-	input.scrollIntoView({
-		behavior: "smooth",
-		block: "center"
-	});
-	/* SACUDIDA */
-  input.classList.add("blz-shake");
-	setTimeout(() => {
-		input.classList.remove("blz-shake");
-	}, 2500);
-}
+window.addEventListener(
+    "resize",
+    actualizarAlturaNav
+);
